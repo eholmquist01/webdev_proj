@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.1] - 2026-12-01
+
+### Added
+- Cypress integration tests for the shopping list (`cypress/component/shoppingList.integration.cy.jsx`). They mount the real `RecipeDisplay` and `ShoppingList` pages with the real `ShoppingList.js` service and Parse SDK, and stub only the network with `cy.intercept`, so no Back4App data or AI credits are used
+- They cover adding a recipe from its card, an AI failure, combining items from two recipes, removing a row and a recipe, typed-in items, and deleting a recipe
+- `npm run cy:demo` opens Cypress in a slowed-down demo mode (a pause after each click, slower typing, and a slower fake AI reply) so the tests are easy to follow in the browser
+
+### Changed
+- The Cypress support file initializes Parse with fake keys and a fake server URL, so a test request that isn't stubbed can't reach Back4App
+
 ## [0.4.0] - 2026-11-24
 
 ### Added
