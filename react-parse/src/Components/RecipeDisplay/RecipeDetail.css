@@ -1,0 +1,258 @@
+/* Pop-up window with the whole recipe */
+.recipe-detail {
+  width: min(720px, calc(100% - 2rem));
+  max-height: calc(100vh - 3rem);
+  padding: 0; /* clicks on the dialog itself only come from the backdrop */
+  border: none;
+  border-top: 5px solid #ffd93d;
+  border-radius: 12px;
+  background-color: white;
+  color: #344454;
+  box-shadow: 0 20px 50px rgba(32, 87, 121, 0.3);
+}
+
+.recipe-detail[open] {
+  animation: recipe-detail-in 180ms ease-out;
+}
+
+.recipe-detail::backdrop {
+  background-color: rgba(32, 87, 121, 0.45);
+}
+
+@keyframes recipe-detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.recipe-detail-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 3rem - 5px);
+}
+
+/* Name, close button and tabs stay visible while the content scrolls */
+.recipe-detail-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem;
+  padding: 1.1rem 1.25rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.recipe-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-bottom: 0.9rem;
+}
+
+.recipe-detail-heading h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.recipe-detail .recipe-detail-close {
+  align-self: start;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background-color: white;
+  color: #2e6f9e;
+  border: 2px solid #d5e1ea;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+
+.recipe-detail .recipe-detail-close:hover {
+  background-color: #eaf4fb;
+  color: #2e6f9e;
+}
+
+.recipe-detail-tabs {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+}
+
+.recipe-detail .recipe-detail-tabs button {
+  margin-bottom: -1px;
+  padding: 0.5rem 1rem;
+  background: none;
+  color: #64748b;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  font-weight: 700;
+}
+
+.recipe-detail .recipe-detail-tabs button:hover {
+  background-color: #eaf4fb;
+  color: #2e6f9e;
+}
+
+.recipe-detail .recipe-detail-tabs button[aria-selected="true"] {
+  color: #2e6f9e;
+  border-bottom-color: #ff6f9c;
+}
+
+/* Scrolls on its own; header and footer stay put */
+.recipe-detail-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.recipe-detail-content h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.recipe-detail-description {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.recipe-detail-ingredients,
+.recipe-detail-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+}
+
+.recipe-detail-ingredients li + li,
+.recipe-detail-steps li + li {
+  margin-top: 0.25rem;
+}
+
+.recipe-detail-steps {
+  padding-left: 0;
+  list-style: none;
+}
+
+.recipe-detail-empty {
+  margin: 0;
+  color: #64748b;
+}
+
+.recipe-detail-photos img {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.recipe-detail-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.recipe-detail-pager span {
+  flex: 1;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.recipe-detail-pager a {
+  color: #2e6f9e;
+}
+
+.recipe-detail .recipe-detail-pager button {
+  padding: 0.45rem 0.9rem;
+  background-color: white;
+  color: #2e6f9e;
+  border: 2px solid #2e6f9e;
+  border-radius: 6px;
+}
+
+.recipe-detail .recipe-detail-pager button:hover:not(:disabled) {
+  background-color: #eaf4fb;
+  color: #2e6f9e;
+}
+
+.recipe-detail-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid #e5e7eb;
+  background-color: #f8fbfd;
+}
+
+.recipe-detail-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.recipe-detail-confirm span {
+  font-weight: 700;
+  color: #d6336c;
+}
+
+/* Outlined secondary button: Delete (before confirming) and Cancel */
+.recipe-detail .recipe-detail-secondary {
+  background-color: white;
+  color: #d6336c;
+  border: 2px solid #d6336c;
+}
+
+.recipe-detail .recipe-detail-secondary:hover {
+  background-color: #fff1f5;
+  color: #d6336c;
+}
+
+.recipe-detail .recipe-detail-delete {
+  background-color: #d6336c;
+  color: white;
+}
+
+.recipe-detail .recipe-detail-delete:hover {
+  background-color: #b52a5b;
+  color: white;
+}
+
+/* Small screens: full-screen window */
+@media (max-width: 600px) {
+  .recipe-detail {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .recipe-detail-inner {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .recipe-detail-header,
+  .recipe-detail-content,
+  .recipe-detail-footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recipe-detail[open] {
+    animation: none;
+  }
+}

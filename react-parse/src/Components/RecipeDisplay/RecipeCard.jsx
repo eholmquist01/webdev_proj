@@ -1,97 +1,79 @@
-import { useState } from "react";
+import ShoppingListButton from "./ShoppingListButton.jsx";
+import { toLines, plural } from "./recipeText.js";
 import "./RecipeCard.css";
 
-// Recipe card display
-// Recipes saved with photos can be switched between the text and the original photos
-// The shopping list button only reports clicks up; RecipeDisplay owns the list state
+// Compact recipe summary for the grid. Every card is the same size; the full
+// recipe and its photos open in RecipeDetail
 const RecipeCard = ({
   recipe,
-  onDelete,
+  onOpen,
   inShoppingList,
   isShoppingPending,
   onToggleShoppingList,
 }) => {
-  const [showPhoto, setShowPhoto] = useState(false);
   const photoUrls = recipe.photoUrls ?? [];
-  const hasPhotos = photoUrls.length > 0;
-  const photoLabel = photoUrls.length === 1 ? "View photo" : `View photos (${photoUrls.length})`;
+  const ingredientCount = toLines(recipe.ingredients).length;
+  const stepCount = toLines(recipe.instructions).length;
+
+  const details = [plural(ingredientCount, "ingredient"), plural(stepCount, "step")];
+  if (photoUrls.length > 0) details.push(plural(photoUrls.length, "photo"));
+
+  // The cover, the name and the Open button all open the full recipe
+  const open = () => onOpen(recipe.id);
 
   return (
     <article className="recipe-card">
-      <h3>{recipe.name}</h3>
-
-      <p>
-        <strong>Category: </strong>
-        {recipe.category}
-      </p>
-
-      {hasPhotos && (
-        <button
-          type="button"
-          className="recipe-card-toggle"
-          aria-pressed={showPhoto}
-          onClick={() => setShowPhoto((current) => !current)}
-        >
-          {showPhoto ? "View recipe" : photoLabel}
-        </button>
-      )}
-
-      {showPhoto && hasPhotos ? (
-        photoUrls.map((url, i) => (
-          <figure key={url} className="recipe-card-photo">
-            <img
-              src={url}
-              alt={
-                photoUrls.length > 1
-                  ? `Page ${i + 1} of the ${recipe.name} recipe`
-                  : `Photo of the ${recipe.name} recipe`
-              }
+      {/* Mouse shortcut only; the name and Open button are the keyboard targets */}
+      <button
+        type="button"
+        className="recipe-card-cover"
+        onClick={open}
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        {photoUrls.length > 0 ? (
+          <>
+            {/* Blurred copy fills the box; the real photo sits on top, uncropped */}
+            <span
+              className="recipe-card-cover-fill"
+              style={{ backgroundImage: `url("${photoUrls[0]}")` }}
             />
-            <figcaption>
-              {photoUrls.length > 1 && <span>Page {i + 1} of {photoUrls.length} · </span>}
-              <a href={url} target="_blank" rel="noreferrer">
-                Open full size
-              </a>
-            </figcaption>
-          </figure>
-        ))
-      ) : (
-        <>
-          <p>{recipe.description}</p>
+            <img src={photoUrls[0]} alt="" loading="lazy" />
+          </>
+        ) : (
+          <span className="recipe-card-cover-placeholder">🍽</span>
+        )}
+      </button>
 
-          <div className="recipe-card-section">
-            <strong>Ingredients:</strong>
-            <p className="recipe-card-multiline">{recipe.ingredients}</p>
-          </div>
+      <div className="recipe-card-body">
+        <h3>
+          <button type="button" className="recipe-card-name" onClick={open}>
+            {recipe.name}
+          </button>
+        </h3>
 
-          <div className="recipe-card-section">
-            <strong>Instructions:</strong>
-            <p className="recipe-card-multiline">{recipe.instructions}</p>
-          </div>
-        </>
-      )}
+        {recipe.category && <span className="recipe-tag">{recipe.category}</span>}
 
-      {/* Outside the photo/text switch so both buttons show in either view */}
-      <div className="recipe-card-actions">
-        <button
-          type="button"
-          className="recipe-card-shopping"
-          aria-pressed={inShoppingList}
-          disabled={isShoppingPending}
-          onClick={() => onToggleShoppingList(recipe)}
-        >
-          {isShoppingPending
-            ? inShoppingList
-              ? "Removing..."
-              : "Adding..."
-            : inShoppingList
-              ? "Remove from shopping list"
-              : "Add to shopping list"}
-        </button>
+        {recipe.description && <p className="recipe-card-description">{recipe.description}</p>}
 
-        <button type="button" onClick={() => onDelete(recipe.id)}>
-          Delete
-        </button>
+        <p className="recipe-card-info">{details.join(" · ")}</p>
+
+        <div className="recipe-card-actions">
+          <button
+            type="button"
+            id={`open-recipe-${recipe.id}`}
+            className="recipe-card-open"
+            onClick={open}
+          >
+            Open
+          </button>
+          <ShoppingListButton
+            recipe={recipe}
+            inShoppingList={inShoppingList}
+            isPending={isShoppingPending}
+            onToggle={onToggleShoppingList}
+          />
+        </div>
       </div>
     </article>
   );

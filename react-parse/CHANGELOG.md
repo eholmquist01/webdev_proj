@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.2] - 2026-12-09
+
+### Added
+- Rotate button on each uploaded recipe photo; turns it 90° clockwise so both the preview and the image sent to Claude are upright
+- Paste a screenshot (Ctrl+V / ⌘V) on the Add Recipe page to add it as a recipe photo
+- Scanning animation while Claude reads the photos: a glowing line sweeps over each photo and a status message updates
+- Scanned recipes fill into the form one field and one line at a time, with a short yellow flash on each field
+- Confetti and a "Recipe saved!" card after a recipe is saved, with a "Scan another recipe" button to start over
+- `canvas-confetti` dependency
+- Full-recipe window (`RecipeDetail`) on the Recipes page, with a Recipe tab and a Photos tab that shows one page at a time
+- Search box, recipe count, and A–Z sorting on the Recipes page
+- Reduced-motion support: with "Reduce motion" turned on in the OS, the scanning line, field flashes, confetti, and window animation are turned off
+
+### Changed
+- Recipe cards are now compact, same-size cards in a grid (cover photo, name, category, short description, ingredient and step counts), so opening a recipe or its photos no longer moves the other cards
+- Card cover photos show the whole photo without cropping, with a blurred copy filling the empty space
+- Deleting a recipe now happens in the full-recipe window and asks for confirmation first
+- The shopping list button is on both the recipe card and the full-recipe window (`ShoppingListButton` component)
+- `Main` now runs the `extractRecipe` scan and passes `onScan` and `isScanning` to `PhotoUpload`
+- Header link "Home" renamed to "Add Recipe" (still opens `/main`)
+- Shopping list integration test updated to delete a recipe through the full-recipe window
+
+### Fixed
+- The "add one" link shown when there are no recipes went to the login page instead of the Add Recipe page
+
+### Removed
+- Leftover `console.log` calls in `Main` and `RecipeDisplay`
+- The duplicate "Recipes" heading above the recipe list
+
 ## [0.4.1] - 2026-12-01
 
 ### Added

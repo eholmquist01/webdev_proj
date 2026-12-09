@@ -455,8 +455,14 @@ describe("Shopping list integration (components + service + Parse, network stubb
       .contains("button", "Remove from shopping list")
       .should("have.attr", "aria-pressed", "true");
 
-    recipeCard("Pancakes").contains("button", "Delete").click();
+    // Delete lives in the full-recipe window and asks for confirmation first
+    recipeCard("Pancakes").contains("button", "Open").click();
+    cy.get("dialog.recipe-detail").within(() => {
+      cy.contains("button", "Delete").click();
+      cy.contains("button", "Yes, delete").click();
+    });
     cy.wait("@deleteRecipe");
+    cy.get("dialog.recipe-detail").should("not.exist");
     // RecipeDisplay then asks the service to clear Pancakes' items (find + destroyAll)
     cy.wait("@batch").its("request.body").then((raw) => {
       const { requests } = JSON.parse(raw);
