@@ -151,6 +151,7 @@
   background-color: #eaf4fb;
 }
 
+/* The page currently shown large */
 .main-page .main-review-pages button.is-current {
   border-color: #2e6f9e;
   background-color: #eaf4fb;
@@ -161,4 +162,71 @@
   height: 64px;
   object-fit: cover;
   border-radius: 4px;
+}
+
+/* Brief yellow flash when a field is filled in from the scan.
+   Two identical animations so swapping the class restarts it. */
+.main-page .fill-flash-a {
+  animation: fill-flash-a 600ms ease-out;
+}
+
+.main-page .fill-flash-b {
+  animation: fill-flash-b 600ms ease-out;
+}
+
+@keyframes fill-flash-a {
+  from {
+    background-color: #fff6cc;
+    box-shadow: 0 0 0 3px #ffd93d;
+  }
+}
+
+@keyframes fill-flash-b {
+  from {
+    background-color: #fff6cc;
+    box-shadow: 0 0 0 3px #ffd93d;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-page .fill-flash-a,
+  .main-page .fill-flash-b {
+    animation: none;
+  }
+}
+
+/* Focus lands here after "Scan another recipe"; no outline needed */
+.main-form-area {
+  scroll-margin-top: 16px;
+}
+
+.main-form-area:focus {
+  outline: none;
+}
+
+/* Shown in place of the form after a recipe is saved */
+.main-success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  text-align: center;
+  background-color: #fff;
+  border-top: 4px solid #ffd93d;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(46, 111, 158, 0.12);
+}
+
+.main-success-card h2 {
+  margin: 0;
+}
+
+.main-page .main-success-card .main-success-name {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

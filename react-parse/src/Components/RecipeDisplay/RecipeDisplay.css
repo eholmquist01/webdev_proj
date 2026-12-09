@@ -9,3 +9,36 @@
 .recipe-display h1 {
   color: #2e6f9e;
 }
+/* Search, category filter and recipe count in one row */
+.recipe-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background-color: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.recipe-toolbar .form-row {
+  margin-bottom: 0;
+}
+
+.recipe-count {
+  margin: 0;
+  padding-bottom: 0.75rem;
+  color: #64748b;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .recipe-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recipe-count {
+    padding-bottom: 0;
+  }
+}

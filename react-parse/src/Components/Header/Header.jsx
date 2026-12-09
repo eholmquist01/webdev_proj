@@ -6,7 +6,7 @@ const Header = () => (
     <nav>
       <ul>
         <li>
-          <Link to="/main">Home</Link>
+          <Link to="/main">Add Recipe</Link>
         </li>
         <li>
           <Link to="/RecipeDisplay">Recipes</Link>

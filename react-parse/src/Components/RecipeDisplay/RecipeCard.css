@@ -1,109 +1,177 @@
+/* Compact, same-size recipe card for the grid */
 .recipe-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   background-color: white;
-  padding: 1.25rem;
   border: 1px solid #e5e7eb;
-  border-left: 5px solid #ffd93d;
+  border-top: 4px solid #ffd93d;
   border-radius: 10px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  overflow-wrap: anywhere;
-  break-inside: avoid;
-  margin-bottom: 1.25rem;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.recipe-card h3 {
-  color: #2e6f9e;
-  margin-top: 0;
+.recipe-card:hover {
+  box-shadow: 0 6px 16px rgba(46, 111, 158, 0.16);
+  transform: translateY(-2px);
 }
 
-.recipe-card p {
-  line-height: 1.6;
-}
-
-.recipe-card button {
-  background-color: #ff6f9c;
-  color: white;
+/* Cover picture: the same height on every card */
+.recipe-card .recipe-card-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
   border: none;
-  border-radius: 6px;
-  padding: 0.6rem 1rem;
+  border-radius: 0;
+  background-color: #eaf4fb;
   cursor: pointer;
 }
 
-.recipe-card button:hover {
-  background-color: #e95382;
-}
-.recipe-card-section {
-  margin: 1rem 0;
-}
-
-/* Keep the line breaks typed into the form's textareas */
-.recipe-card-multiline {
-  white-space: pre-line;
-  margin: 0.25rem 0 0;
-}
-
-/* "View photo" / "View recipe" is a secondary action */
-.recipe-card .recipe-card-toggle {
-  display: block;
-  margin-bottom: 0.75rem;
-  background-color: white;
-  color: #2e6f9e;
-  border: 2px solid #2e6f9e;
-}
-
-.recipe-card .recipe-card-toggle:hover {
+.recipe-card .recipe-card-cover:hover {
   background-color: #eaf4fb;
 }
 
-.recipe-card-photo {
-  margin: 0 0 1rem;
-}
-
-.recipe-card-photo img {
+/* Whole photo, never cropped, centred in the box */
+.recipe-card-cover img {
+  position: relative;
   display: block;
-  max-width: 100%;
-  max-height: 600px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
 }
 
-.recipe-card-photo figcaption {
-  margin-top: 0.4rem;
-  font-size: 0.9rem;
+/* Blurred, zoomed copy of the photo behind it fills any empty space */
+.recipe-card-cover-fill {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: blur(16px) brightness(0.92);
+  transform: scale(1.15); /* hides the soft blurred edges */
 }
 
-.recipe-card-photo a {
+.recipe-card-cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 2.5rem;
+  opacity: 0.6;
+}
+
+/* Text and buttons; buttons are pushed to the bottom so they line up per row */
+.recipe-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.recipe-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The name opens the full recipe; styled as a heading, not a button */
+.recipe-card .recipe-card-name {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
   color: #2e6f9e;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-/* Shopping list + Delete buttons side by side */
+.recipe-card .recipe-card-name:hover {
+  background: none;
+  color: #205779;
+  text-decoration: underline;
+}
+
+.recipe-tag {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  background-color: #eaf4fb;
+  color: #205779;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.recipe-card .recipe-card-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.recipe-card .recipe-card-info {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
 .recipe-card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
 }
 
-/* Blue so it doesn't look like Delete */
-.recipe-card .recipe-card-shopping {
+.recipe-card-actions button,
+.recipe-detail-footer button {
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
+}
+
+.recipe-card .recipe-card-open:hover {
+  background-color: #e95382;
+  color: white;
+}
+
+.recipe-shopping-button {
   background-color: #2e6f9e;
+  color: white;
 }
 
-.recipe-card .recipe-card-shopping:hover:not(:disabled) {
+.recipe-shopping-button:hover:not(:disabled) {
   background-color: #245a82;
+  color: white;
 }
 
 /* Already on the list: outlined instead of filled */
-.recipe-card .recipe-card-shopping[aria-pressed="true"] {
+.recipe-shopping-button[aria-pressed="true"] {
   background-color: white;
   color: #2e6f9e;
   border: 2px solid #2e6f9e;
 }
 
-.recipe-card .recipe-card-shopping[aria-pressed="true"]:hover:not(:disabled) {
+.recipe-shopping-button[aria-pressed="true"]:hover:not(:disabled) {
   background-color: #eaf4fb;
+  color: #2e6f9e;
 }
 
-.recipe-card .recipe-card-shopping:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+@media (prefers-reduced-motion: reduce) {
+  .recipe-card {
+    transition: none;
+  }
+
+  .recipe-card:hover {
+    transform: none;
+  }
 }

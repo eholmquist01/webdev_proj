@@ -1,12 +1,14 @@
+/* Same-size cards in rows, left to right; a card never moves when another is opened */
 #recipe-list {
-  column-width: 280px;
-  column-gap: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-items: stretch;
+  gap: 1.25rem;
   width: 100%;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
 }
 
-#recipe-list h2 {
-  column-span: all;
-  margin-bottom: 0;
-  color: #2e6f9e;
+.recipe-list-empty {
+  margin-top: 1.5rem;
+  text-align: center;
 }

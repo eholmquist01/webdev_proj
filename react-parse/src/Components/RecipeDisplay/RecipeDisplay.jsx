@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getAllRecipes,
   getRecipesByCategory,
@@ -11,20 +11,21 @@ import {
   removeRecipeFromShoppingList,
 } from "../../Services/ShoppingList.js";
 import RecipeList from "./RecipeList.jsx";
+import { plural } from "./recipeText.js";
 import "./RecipeDisplay.css";
 
+// "Recipes" page: loads the recipes, handles search, category filter, delete
+// and the shopping list, and passes them down to RecipeList.
 const RecipeDisplay = () => {
-  // Initialize state variables
+  // Recipes, categories, and the search/filter controls
   const [recipes, setRecipes] = useState([]);
   const [categories, setCategories] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
 
-  // Shopping list state, owned here and passed down to each RecipeCard
-  // Ids of recipes that have items on the shopping list
   const [shoppingRecipeIds, setShoppingRecipeIds] = useState(() => new Set());
-  // Ids of recipes being added/removed right now (their buttons are disabled)
   const [pendingRecipeIds, setPendingRecipeIds] = useState(() => new Set());
   const [shoppingError, setShoppingError] = useState("");
 
@@ -64,13 +65,11 @@ const RecipeDisplay = () => {
 
   // Load categories when the component mounts
   useEffect(() => {
-    let ignore = false; // set to true on unmount so we skip the state update
+    let ignore = false;
 
     const loadCategories = async () => {
       try {
         const data = await getAllCategories();
-
-        console.log("Categories returned:", data);
 
         if (!ignore) {
           setCategories(Array.isArray(data) ? data : []);
@@ -91,8 +90,6 @@ const RecipeDisplay = () => {
 
   // Load recipes when the component mounts and whenever the selected category changes
   useEffect(() => {
-    // Set to true on unmount, or when the category changes before this request
-    // finishes, so an older (slower) response can't overwrite a newer one
     let ignore = false;
 
     const loadRecipes = async () => {
@@ -104,8 +101,6 @@ const RecipeDisplay = () => {
           selectedCategory === "all"
             ? await getAllRecipes()
             : await getRecipesByCategory(selectedCategory);
-
-        console.log("Recipes returned:", data);
 
         if (ignore) return;
 
@@ -176,12 +171,10 @@ const RecipeDisplay = () => {
     }
   };
 
-  // Add a recipe's ingredients to the shopping list, or remove them if already there
-  // (called by RecipeCard's button)
   const handleToggleShoppingList = async (recipe) => {
     const isOnList = shoppingRecipeIds.has(recipe.id);
 
-    // copy the Set before changing it: React only re-renders for a new object
+    // Copy the Set before changing it: React only re-renders for a new object
     setPendingRecipeIds((current) => new Set(current).add(recipe.id));
     setShoppingError("");
 
@@ -220,9 +213,34 @@ const RecipeDisplay = () => {
     }
   };
 
+  // Recipes matching the search, sorted A-Z by name (a copy; state isn't changed)
+  const searchTerm = search.trim();
+  const visibleRecipes = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    return recipes
+      .filter((recipe) => !term || (recipe.name ?? "").toLowerCase().includes(term))
+      .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" }));
+  }, [recipes, searchTerm]);
+
+  const countText = searchTerm
+    ? `${visibleRecipes.length} of ${plural(recipes.length, "recipe")}`
+    : plural(recipes.length, "recipe");
+
   return (
     <div className="recipe-display">
       <h1>Recipes</h1>
+
+      <div className="recipe-toolbar">
+        <div className="form-row">
+          <label htmlFor="recipe-search">Search:</label>
+          <input
+            id="recipe-search"
+            type="search"
+            placeholder="Search recipes"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+        </div>
 
         {/* Filter by category */}
         <div className="form-row">
@@ -247,20 +265,18 @@ const RecipeDisplay = () => {
           </select>
         </div>
 
-      {/* Some debugging/error handling */}
-      {/* Show a loading message while recipes are being fetched */}
+        <p className="recipe-count" aria-live="polite">
+          {isLoaded && !error ? countText : ""}
+        </p>
+      </div>
+
       {!isLoaded && <p>Loading recipes...</p>}
-
-      {/* Show an error if loading fails */}
       {isLoaded && error && <p role="alert">{error}</p>}
-
-      {/* Shopping list problems are shown without hiding the recipes */}
       {shoppingError && <p role="alert">{shoppingError}</p>}
-
-      {/* Display recipes after loading */}
       {isLoaded && !error && (
           <RecipeList
-            recipes={recipes}
+            recipes={visibleRecipes}
+            searchTerm={searchTerm}
             onDelete={handleDelete}
             shoppingRecipeIds={shoppingRecipeIds}
             pendingRecipeIds={pendingRecipeIds}

@@ -1,5 +1,5 @@
-import { useState, useRef } from "react";
-import { extractRecipeFromPhotos, photoSrc, MAX_PHOTOS } from "../../Services/RecipePhoto.js";
+import { useState, useRef, useEffect } from "react";
+import { photoSrc, MAX_PHOTOS } from "../../Services/RecipePhoto.js";
 import "./PhotoUpload.css";
 
 // Settings for the upload check
@@ -48,18 +48,40 @@ const REASON_TIPS = {
   },
 };
 
-// Shrinks the image with a canvas and returns it as base64 JPEG.
-function resizeToBase64(file) {
+// Status lines shown while the photos are being read, ~1.8s apart
+const SCAN_MESSAGES = [
+  "Reading the title…",
+  "Finding ingredients…",
+  "Writing out the steps…",
+  "Almost done…",
+];
+const SCAN_MESSAGE_MS = 1800;
+
+// Shrinks the image with a canvas, rotated clockwise by `rotation` degrees
+// (0/90/180/270), and returns it as base64 JPEG.
+function resizeToBase64(file, rotation = 0) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
 
     img.onload = () => {
-      const scale = Math.min(1, MAX_WIDTH / img.width); // never enlarge
+      // A quarter turn swaps the output's width and height
+      const sideways = rotation % 180 !== 0;
+      const outWidth = sideways ? img.height : img.width;
+      const outHeight = sideways ? img.width : img.height;
+      const scale = Math.min(1, MAX_WIDTH / outWidth); // never enlarge
+
       const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.width = Math.round(outWidth * scale);
+      canvas.height = Math.round(outHeight * scale);
+
+      // Rotate around the centre of the canvas, then draw the image centred
+      const ctx = canvas.getContext("2d");
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      const drawWidth = img.width * scale;
+      const drawHeight = img.height * scale;
+      ctx.drawImage(img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
 
       const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
       URL.revokeObjectURL(url);
@@ -82,23 +104,36 @@ function resizeToBase64(file) {
 // Gives each photo a stable id so the list can be reordered
 let nextPhotoId = 1;
 
-// Lets the user pick photos of a recipe (one or several pages) and sends them
-// to Claude through Back4App Cloud Code. The photos live in the parent (Main),
-// so they can be shown beside the form and saved with the recipe.
-//   photos             array of { id, base64, mediaType }, in page order
-//   onPhotosChange     called with the new array
-//   onRecipeExtracted  called with the recipe fields Claude read
-//   reviewing          true while the parent shows the photos beside the form
-export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted, reviewing }) {
-  const [error, setError] = useState("");           // problems with the chosen files
-  const [failure, setFailure] = useState(null);     // { reason, page } when reading failed
+// Rotating status text.
+function ScanStatus() {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    // Stays on the last message once it gets there
+    const timer = setInterval(() => {
+      setIndex((current) => Math.min(current + 1, SCAN_MESSAGES.length - 1));
+    }, SCAN_MESSAGE_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <>{SCAN_MESSAGES[index]}</>;
+}
+
+// Lets the user pick or paste photos of a recipe (one or several pages) and
+// asks the parent to scan them. The photos live in the parent (Main), so they
+// can be shown beside the form and saved with the recipe.
+export default function PhotoUpload({ photos, onPhotosChange, onScan, isScanning, reviewing }) {
+  const [error, setError] = useState("");          
+  const [failure, setFailure] = useState(null); 
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isExtracting, setIsExtracting] = useState(false);
   const inputRef = useRef(null);
   // Index of the page being replaced, or null when new photos are added at the end
   const replaceIndexRef = useRef(null);
+  // Latest paste handler, so the document listener can be added only once
+  const pasteHandlerRef = useRef(null);
 
-  const isBusy = isProcessing || isExtracting;
+  // Page buttons are disabled while photos are being shrunk or read
+  const isBusy = isProcessing || isScanning;
   const roomLeft = MAX_PHOTOS - photos.length;
 
   // Any change to the set of photos makes an earlier failure out of date
@@ -107,16 +142,22 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
     onPhotosChange(next);
   }
 
+  // Open the hidden file input; with an index, the picked photo replaces that page
   function openPicker(replaceIndex = null) {
     replaceIndexRef.current = replaceIndex;
     inputRef.current?.click();
   }
 
-  async function handleFileChange(e) {
+  function handleFileChange(e) {
     const files = Array.from(e.target.files);
-    e.target.value = ""; // lets the same file be picked again later
+    e.target.value = "";
     const replaceIndex = replaceIndexRef.current;
     replaceIndexRef.current = null;
+    handleFiles(files, replaceIndex);
+  }
+
+  // Shared by the file picker and pasting: checks, shrinks and adds the files
+  async function handleFiles(files, replaceIndex = null) {
     if (files.length === 0) return;
 
     setError("");
@@ -146,13 +187,14 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
     }
 
     setIsProcessing(true);
+    // allSettled: one bad file doesn't stop the others from being added
     const results = await Promise.allSettled(accepted.map(resizeToBase64));
     setIsProcessing(false);
 
     const added = [];
     results.forEach((result, i) => {
       if (result.status === "fulfilled") {
-        added.push({ id: nextPhotoId++, ...result.value });
+        added.push({ id: nextPhotoId++, file: accepted[i], rotation: 0, ...result.value });
       } else {
         problems.push(`Couldn't read ${accepted[i].name}.`);
       }
@@ -167,6 +209,46 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
       next.splice(replaceIndex, 1, ...added);
     }
     updatePhotos(next);
+  }
+
+  // Only images on the clipboard are handled; pasting text into inputs is left alone
+  function handlePaste(e) {
+    const images = Array.from(e.clipboardData?.items ?? [])
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (images.length === 0) return;
+    e.preventDefault();
+    // Adding a page while busy or reviewing would interrupt that, so ignore it
+    if (isBusy || reviewing) return;
+    handleFiles(images);
+  }
+
+  // handlePaste changes on every render (it reads the current photos)
+  useEffect(() => {
+    pasteHandlerRef.current = handlePaste;
+  });
+
+  useEffect(() => {
+    const onPaste = (e) => pasteHandlerRef.current?.(e);
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+
+  // Turn a page 90° clockwise, re-shrinking it from the original file
+  async function rotatePhoto(index) {
+    const photo = photos[index];
+    const rotation = (photo.rotation + 90) % 360;
+    setError("");
+    setIsProcessing(true);
+    try {
+      const image = await resizeToBase64(photo.file, rotation);
+      updatePhotos(photos.map((p, i) => (i === index ? { ...p, rotation, ...image } : p)));
+    } catch {
+      setError(`Couldn't rotate page ${index + 1}.`);
+    } finally {
+      setIsProcessing(false);
+    }
   }
 
   // Move a page one place earlier (-1) or later (+1)
@@ -186,18 +268,15 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
     updatePhotos([]);
   }
 
-  // Also used by "Try again": the same photos are sent again
+  // used by "Try again": the same photos are sent again
   async function handleSubmit() {
     if (photos.length === 0) return;
     setError("");
     setFailure(null);
-    setIsExtracting(true);
 
     try {
-      const result = await extractRecipeFromPhotos(photos);
-      if (result.ok) {
-        onRecipeExtracted(result.recipe);
-      } else {
+      const result = await onScan(photos);
+      if (!result.ok) {
         setFailure({
           reason: REASON_TIPS[result.reason] ? result.reason : "other",
           page: result.page || 0,
@@ -206,8 +285,6 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
     } catch (err) {
       console.error("Error reading recipe photos:", err);
       setFailure({ reason: "error", page: 0 });
-    } finally {
-      setIsExtracting(false);
     }
   }
 
@@ -243,11 +320,14 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
         </div>
       ) : (
         photos.length === 0 && (
-          <div className="photo-upload-actions">
-            <button type="button" onClick={() => openPicker()} disabled={isBusy}>
-              Choose photos
-            </button>
-          </div>
+          <>
+            <div className="photo-upload-actions">
+              <button type="button" onClick={() => openPicker()} disabled={isBusy}>
+                Choose photos
+              </button>
+            </div>
+            <p className="photo-upload-hint">or paste a screenshot (Ctrl+V / ⌘V)</p>
+          </>
         )
       )}
 
@@ -264,7 +344,13 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
                   failedPage === i + 1 ? "photo-upload-page photo-upload-page--failed" : "photo-upload-page"
                 }
               >
-                <img src={photoSrc(photo)} alt={`Page ${i + 1} of the recipe`} />
+                <div
+                  className={
+                    isScanning ? "photo-upload-page-image is-scanning" : "photo-upload-page-image"
+                  }
+                >
+                  <img src={photoSrc(photo)} alt={`Page ${i + 1} of the recipe`} />
+                </div>
                 <span className="photo-upload-page-label">Page {i + 1}</span>
                 <div className="photo-upload-page-controls">
                   <button
@@ -285,6 +371,14 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
                   </button>
                   <button
                     type="button"
+                    onClick={() => rotatePhoto(i)}
+                    disabled={isBusy}
+                    aria-label={`Rotate page ${i + 1} clockwise`}
+                  >
+                    ↻ Rotate
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => removePhoto(i)}
                     disabled={isBusy}
                     aria-label={`Remove page ${i + 1}`}
@@ -296,7 +390,9 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
             ))}
           </ol>
 
-          {isExtracting && <p>Reading your recipe... this can take a few seconds.</p>}
+          <p className="photo-upload-scan-status" aria-live="polite">
+            {isScanning && <ScanStatus />}
+          </p>
 
           {tip ? (
             <div className="photo-upload-failure" role="alert">
@@ -306,7 +402,7 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
               <p>{tip.tip}</p>
               <div className="photo-upload-actions">
                 <button type="button" onClick={handleSubmit} disabled={isBusy}>
-                  {isExtracting ? "Reading..." : "Try again"}
+                  {isScanning ? "Reading..." : "Try again"}
                 </button>
                 {failedPage ? (
                   <button
@@ -332,7 +428,7 @@ export default function PhotoUpload({ photos, onPhotosChange, onRecipeExtracted,
           ) : (
             <div className="photo-upload-actions">
               <button type="button" onClick={handleSubmit} disabled={isBusy}>
-                {isExtracting ? "Reading..." : `Submit ${plural}`}
+                {isScanning ? "Reading..." : `Submit ${plural}`}
               </button>
               {roomLeft > 0 && (
                 <button
